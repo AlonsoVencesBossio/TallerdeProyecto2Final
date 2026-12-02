@@ -89,6 +89,22 @@ class TestProductEntry(unittest.TestCase):
             self.assertEqual(product.id_area, product.area)
             self.assertEqual((stock.stock_actual, stock.punto_minimo), (3, 1))
 
+    def test_product_is_flushed_before_its_initial_stock_row(self):
+        from database import InventarioSede, Producto
+        flush_pending_types = []
+        original_flush = self.db.session.flush
+
+        def capture_pending_objects(*args, **kwargs):
+            flush_pending_types.append({type(obj) for obj in self.db.session.new})
+            return original_flush(*args, **kwargs)
+
+        with patch.object(self.db.session, 'flush', side_effect=capture_pending_objects):
+            response = self.post_ajax(self.product_data())
+
+        self.assertEqual(response.status_code, 201)
+        self.assertIn(Producto, flush_pending_types[0])
+        self.assertNotIn(InventarioSede, flush_pending_types[0])
+
     def test_duplicate_id_returns_conflict_without_overwriting_existing_product(self):
         response = self.post_ajax(self.product_data(id_producto='P1'))
         self.assertEqual(response.status_code, 409)
