@@ -255,16 +255,48 @@ if (newProductForm) {
 		const submitButton = newProductForm.querySelector('[type="submit"]');
 		submitButton.disabled = true;
 		try {
-			const response = await fetch(newProductForm.action || window.location.href, {
-				method: 'POST',
-				headers: {
-					'X-CSRFToken': window.CSRF_TOKEN || '',
-					'X-Requested-With': 'XMLHttpRequest',
-					'Accept': 'application/json',
-				},
-				body: new FormData(newProductForm),
-			});
-			const result = await response.json();
+			let response;
+			try {
+				response = await fetch(newProductForm.action || window.location.href, {
+					method: 'POST',
+					headers: {
+						'X-CSRFToken': window.CSRF_TOKEN || '',
+						'X-Requested-With': 'XMLHttpRequest',
+						'Accept': 'application/json',
+					},
+					body: new FormData(newProductForm),
+				});
+			} catch (error) {
+				console.error('No se pudo conectar con el servidor.', error);
+				showProductErrors({}, 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo nuevamente.');
+				return;
+			}
+
+			const contentType = response.headers.get('content-type') || '';
+			if (!contentType.includes('application/json')) {
+				const responseUrl = new URL(response.url, window.location.href);
+				if (response.redirected && responseUrl.pathname.endsWith('/login')) {
+					showProductErrors({}, 'Tu sesión expiró. Inicia sesión nuevamente y vuelve a intentar.');
+				} else if (response.status === 403) {
+					showProductErrors({}, 'No tienes permiso para registrar productos.');
+				} else {
+					console.error('Respuesta inesperada al registrar producto.', response.status);
+					showProductErrors(
+						{},
+						`El servidor respondió con un error (HTTP ${response.status}). Revisa los registros del servidor o inténtalo nuevamente.`
+					);
+				}
+				return;
+			}
+
+			let result;
+			try {
+				result = await response.json();
+			} catch (error) {
+				console.error('El servidor devolvió una respuesta JSON inválida.', response.status, error);
+				showProductErrors({}, `El servidor devolvió una respuesta inválida (HTTP ${response.status}).`);
+				return;
+			}
 			if (!response.ok || !result.ok) {
 				showProductErrors(result.errors || {}, result.message || 'No se pudo guardar el producto.');
 				return;
@@ -273,9 +305,6 @@ if (newProductForm) {
 			successBox.classList.remove('is-hidden');
 			existingProductIds.add(result.product.id_producto);
 			renderCreatedProduct(result.product);
-		} catch (error) {
-			console.error('No se pudo completar el registro del producto.', error);
-			showProductErrors({}, 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo nuevamente.');
 		} finally {
 			submitButton.disabled = false;
 		}

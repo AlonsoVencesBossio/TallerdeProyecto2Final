@@ -96,6 +96,13 @@ class TestProductEntry(unittest.TestCase):
             from database import Producto
             self.assertEqual(self.db.session.get(Producto, 'P1').nombre_producto, 'Producto existente')
 
+    def test_database_write_error_returns_json_instead_of_html(self):
+        from sqlalchemy.exc import SQLAlchemyError
+        with patch.object(self.db.session, 'commit', side_effect=SQLAlchemyError('write failed')):
+            response = self.post_ajax(self.product_data())
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.get_json()['message'], 'No se pudo guardar el producto en la base de datos. Inténtalo nuevamente.')
+
     def test_invalid_id_and_cost_are_rejected(self):
         for changes, expected_field in (
             ({'id_producto': 'BAD-ID'}, 'id_producto'),
