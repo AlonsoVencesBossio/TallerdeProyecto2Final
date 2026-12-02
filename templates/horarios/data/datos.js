@@ -167,12 +167,12 @@ const DATOS_INICIALES = {
         {
             id: 1,
 
-            nombre: "Trabajador",
-            apellido: "Demo 1",
+            nombre: "Carlos",
+            apellido: "Ramírez",
 
-            dni: "",
+            dni: "71234567",
 
-            telefono: "",
+            telefono: "987654321",
 
             cargos: [2],
 
@@ -180,17 +180,17 @@ const DATOS_INICIALES = {
 
             sedeId: 1,
 
-            fechaNacimiento: "",
+            fechaNacimiento: "1990-04-15",
 
-            fechaIngreso: "",
+            fechaIngreso: "2023-01-10",
 
             gradoProfesional: "Técnico",
 
             profesion: "Gastronomía",
 
-            direccion: "",
+            direccion: "SJL",
 
-            emergenciaNumero: "",
+            emergenciaNumero: "987111222",
 
             turnoId: 1,
 
@@ -204,12 +204,12 @@ const DATOS_INICIALES = {
         {
             id: 2,
 
-            nombre: "Trabajador",
-            apellido: "Demo 2",
+            nombre: "Miguel",
+            apellido: "Torres",
 
-            dni: "",
+            dni: "72345678",
 
-            telefono: "",
+            telefono: "986555444",
 
             cargos: [1],
 
@@ -217,17 +217,17 @@ const DATOS_INICIALES = {
 
             sedeId: 1,
 
-            fechaNacimiento: "",
+            fechaNacimiento: "1995-07-20",
 
-            fechaIngreso: "",
+            fechaIngreso: "2024-02-15",
 
             gradoProfesional: "Técnico",
 
             profesion: "Gastronomía",
 
-            direccion: "",
+            direccion: "SJL",
 
-            emergenciaNumero: "",
+            emergenciaNumero: "986111333",
 
             turnoId: 1,
 
@@ -241,12 +241,12 @@ const DATOS_INICIALES = {
         {
             id: 3,
 
-            nombre: "Trabajador",
-            apellido: "Demo 3",
+            nombre: "José",
+            apellido: "Quispe",
 
-            dni: "",
+            dni: "73456789",
 
-            telefono: "",
+            telefono: "985222333",
 
             cargos: [3],
 
@@ -254,17 +254,17 @@ const DATOS_INICIALES = {
 
             sedeId: 2,
 
-            fechaNacimiento: "",
+            fechaNacimiento: "1993-10-02",
 
-            fechaIngreso: "",
+            fechaIngreso: "2023-06-01",
 
             gradoProfesional: "Universitario",
 
             profesion: "Administración",
 
-            direccion: "",
+            direccion: "SJL",
 
-            emergenciaNumero: "",
+            emergenciaNumero: "985444555",
 
             turnoId: 2,
 
@@ -278,12 +278,12 @@ const DATOS_INICIALES = {
         {
             id: 4,
 
-            nombre: "Trabajador",
-            apellido: "Demo 4",
+            nombre: "Andrea",
+            apellido: "Flores",
 
-            dni: "",
+            dni: "74567890",
 
-            telefono: "",
+            telefono: "984333222",
 
             cargos: [2],
 
@@ -291,17 +291,17 @@ const DATOS_INICIALES = {
 
             sedeId: 2,
 
-            fechaNacimiento: "",
+            fechaNacimiento: "1997-11-11",
 
-            fechaIngreso: "",
+            fechaIngreso: "2024-01-20",
 
             gradoProfesional: "Técnico",
 
             profesion: "Bartender",
 
-            direccion: "",
+            direccion: "SJL",
 
-            emergenciaNumero: "",
+            emergenciaNumero: "984555666",
 
             turnoId: 2,
 
@@ -315,12 +315,12 @@ const DATOS_INICIALES = {
         {
             id: 5,
 
-            nombre: "Trabajador",
-            apellido: "Demo 5",
+            nombre: "Luis",
+            apellido: "Sánchez",
 
-            dni: "",
+            dni: "75678901",
 
-            telefono: "",
+            telefono: "983444555",
 
             cargos: [1],
 
@@ -328,17 +328,17 @@ const DATOS_INICIALES = {
 
             sedeId: 3,
 
-            fechaNacimiento: "",
+            fechaNacimiento: "1991-08-25",
 
-            fechaIngreso: "",
+            fechaIngreso: "2022-09-10",
 
             gradoProfesional: "Técnico",
 
             profesion: "Producción",
 
-            direccion: "",
+            direccion: "SJL",
 
-            emergenciaNumero: "",
+            emergenciaNumero: "983666777",
 
             turnoId: 1,
 

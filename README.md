@@ -4,9 +4,8 @@ Sistema web Flask para inventario, pedidos, checklist, arqueo de caja y registro
 
 ## Despliegue
 
-- Compatible con Render y Railway mediante `gunicorn`.
-- Usa PostgreSQL en produccion a traves de `DATABASE_URL` (Supabase u otro proveedor).
-- Para configurar Render con Supabase, sigue [DEPLOY_RENDER_SUPABASE.md](./DEPLOY_RENDER_SUPABASE.md).
+- Configurado para Railway con `gunicorn`.
+- Usa PostgreSQL en produccion a traves de `DATABASE_URL`.
 - La base se inicializa desde cero al arrancar si no existe estructura.
 
 ## Requisitos de entorno
