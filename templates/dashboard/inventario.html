@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+{% block title %}Inventario{% endblock %}
+{% block content %}
+<h1>Inventario</h1>
+
+<form method="GET" class="inventory-filters">
+{% if current_user.is_global_admin %}<div><label>Stock por sede</label><select name="id_sede">{% for sede in stock_sedes %}<option value="{{ sede.id_sede }}" {% if sede.id_sede == selected_stock_sede %}selected{% endif %}>{{ sede.nombre_sede }}</option>{% endfor %}</select></div>{% endif %}
+	<div>
+		<label>Buscar productos</label>
+		<input type="text" name="q" value="{{ selected_q }}" placeholder="ID, nombre, categoria o subarea">
+	</div>
+	<div>
+		<label>Categoria / ID area</label>
+		<select name="categoria">
+			<option value="">Todas</option>
+			{% for c in categorias %}
+			<option value="{{ c.nombre_categoria }}" {% if c.nombre_categoria == selected_categoria %}selected{% endif %}>{{ c.nombre_categoria }}</option>
+			{% endfor %}
+		</select>
+	</div>
+	<div>
+		<label>Area</label>
+		<select name="area">
+			<option value="">Todas</option>
+			{% for a in areas %}
+			<option value="{{ a.nombre_area }}" {% if selected_area == a.nombre_area %}selected{% endif %}>{{ a.nombre_area|title }}</option>
+			{% endfor %}
+		</select>
+	</div>
+	<div>
+		<label>Subarea</label>
+		<select name="subarea">
+			<option value="">Todas</option>
+			{% for s in subareas %}
+			<option value="{{ s }}" {% if s == selected_subarea %}selected{% endif %}>{{ s }}</option>
+			{% endfor %}
+		</select>
+	</div>
+	<div>
+		<label>Unidad</label>
+		<select name="unidad">
+			<option value="">Todas</option>
+			{% for u in unidades %}
+			<option value="{{ u.nombre_unidad }}" {% if u.nombre_unidad == selected_unidad %}selected{% endif %}>{{ u.nombre_unidad }}</option>
+			{% endfor %}
+		</select>
+	</div>
+	<div class="inventory-actions-top">
+		<button type="submit">Filtrar</button>
+		<a class="btn-outline" href="{{ url_for('inventario_export', q=selected_q, categoria=selected_categoria, area=selected_area, subarea=selected_subarea, unidad=selected_unidad, id_sede=selected_stock_sede) }}">Exportar</a>
+	</div>
+</form>
+
+<div class="inventory-table-wrap">
+<table class="inventory-table inventory-table-products">
+	<thead>
+		<tr>
+			<th>ID</th>
+			<th>Producto</th>
+			<th>Categoria / ID area</th>
+			<th>Area</th>
+			<th>Subarea</th>
+			<th>Unidad</th>
+			<th>Punto minimo</th>
+			<th>Stock de sede</th>
+			<th>Estado stock</th>
+			<th>Estado</th>
+			<th>Acciones</th>
+		</tr>
+	</thead>
+	<tbody>
+		{% for prod, inv, sede in inventario_rows %}
+		{% set punto_minimo = inv.punto_minimo if inv else 0 %}
+		{% set stock_actual = inv.stock_actual if inv else 0 %}
+		{% if stock_actual <= 0 %}
+			{% set stock_status = 'Sin stock' %}
+			{% set stock_status_class = 'danger' %}
+		{% elif stock_actual <= punto_minimo %}
+			{% set stock_status = 'Crítico' %}
+			{% set stock_status_class = 'warn' %}
+		{% else %}
+			{% set stock_status = 'Abastecido' %}
+			{% set stock_status_class = 'ok' %}
+		{% endif %}
+		<tr>
+			<td>{{ prod.id_producto }}</td>
+			<td>{{ prod.nombre_producto }}</td>
+			<td>{{ prod.id_area or '-' }}</td>
+			<td>{{ prod.area or '-' }}</td>
+			<td>{{ prod.subarea or '-' }}</td>
+			<td>{{ prod.unidad or '-' }}</td>
+			<td>{{ punto_minimo }}</td>
+			<td>{{ stock_actual }}</td>
+			<td>
+				<span class="status-pill {{ stock_status_class }}">{{ stock_status }}</span>
+			</td>
+			<td>
+				<span class="status-pill {{ 'ok' if (prod.estado or 'Activo') == 'Activo' else 'error' }}">
+					{{ prod.estado or 'Activo' }}
+				</span>
+			</td>
+			<td>
+				{% if can_edit %}
+				<div class="actions-row">
+					<button type="button" class="edit-row-btn" data-target="edit-row-{{ prod.id_producto|replace(' ', '_') }}">Editar</button>
+					{% if can_manage_catalog %}
+					<form method="POST" class="mini-form" onsubmit="return confirm('¿Retirar este producto del catálogo de todas las sedes? El historial se conserva.');">
+						<input type="hidden" name="action" value="delete_product">
+						<input type="hidden" name="id_producto" value="{{ prod.id_producto }}">
+						<input type="hidden" name="id_sede" value="{{ sede.id_sede if sede else current_user.id_sede }}">
+						<button class="btn-delete" type="submit">Eliminar</button>
+					</form>
+					{% endif %}
+				</div>
+				{% else %}
+				Solo lectura
+				{% endif %}
+			</td>
+		</tr>
+		{% if can_edit %}
+		<tr id="edit-row-{{ prod.id_producto|replace(' ', '_') }}" class="inventory-edit-row is-hidden">
+			<td colspan="11">
+				<form method="POST" class="edit-row-form">
+					<input type="hidden" name="action" value="upsert_product">
+					<input type="hidden" name="id_producto" value="{{ prod.id_producto }}">
+					<input type="hidden" name="id_sede" value="{{ sede.id_sede if sede else current_user.id_sede }}">
+					<div class="edit-grid">
+						{% if not can_manage_catalog %}<p class="muted">Edita el stock y punto mínimo de tu sede. El catálogo se administra en Almacén.</p>{% endif %}
+						<input type="text" name="nombre_producto" value="{{ prod.nombre_producto }}" placeholder="Nombre producto" required {% if not can_manage_catalog %}readonly{% endif %}>
+						<select name="id_area" required {% if not can_manage_catalog %}disabled{% endif %} data-catalog="categories" data-current="{{ prod.id_area or '' }}"></select>
+						<select name="area" class="area-select" data-subarea-target="edit-subarea-{{ prod.id_producto|replace(' ', '_') }}" required {% if not can_manage_catalog %}disabled{% endif %} data-catalog="areas" data-current="{{ prod.area or '' }}"></select>
+						<select id="edit-subarea-{{ prod.id_producto|replace(' ', '_') }}" name="subarea" class="subarea-select" data-current="{{ prod.subarea or '' }}" {% if not can_manage_catalog %}disabled{% endif %}></select>
+						<select name="unidad" required {% if not can_manage_catalog %}disabled{% endif %} data-catalog="units" data-current="{{ prod.unidad or '' }}"></select>
+						<input type="number" step="0.01" min="0" name="costo_unitario" value="{{ prod.costo_unitario or 0 }}" placeholder="Costo unitario" {% if not can_manage_catalog %}readonly{% endif %}>
+						<input type="number" step="0.01" name="punto_minimo" value="{{ inv.punto_minimo if inv else 0 }}" placeholder="Punto minimo">
+						<input type="number" step="0.01" name="stock_actual" value="{{ inv.stock_actual if inv else 0 }}" placeholder="Stock central">
+						<select name="estado" {% if not can_manage_catalog %}disabled{% endif %}>
+							<option value="Activo" {% if (prod.estado or 'Activo') == 'Activo' %}selected{% endif %}>Activo</option>
+							<option value="Inactivo" {% if prod.estado == 'Inactivo' %}selected{% endif %}>Inactivo</option>
+						</select>
+						<div class="edit-row-actions">
+							<button type="submit" class="btn-save">Guardar cambios</button>
+							<button type="button" class="btn-cancel" data-target="edit-row-{{ prod.id_producto|replace(' ', '_') }}">Cancelar</button>
+						</div>
+					</div>
+				</form>
+			</td>
+		</tr>
+		{% endif %}
+		{% else %}
+		<tr><td colspan="11">No hay registros de inventario.</td></tr>
+		{% endfor %}
+	</tbody>
+</table>
+</div>
+
+{% if can_edit and can_manage_catalog %}
+<div class="inventory-create-toggle-wrap">
+	<button type="button" class="toggle-panel-btn" data-target="inventory-create-panel">Crear (+)</button>
+</div>
+
+<div id="inventory-create-panel" class="inventory-create-panel {% if not show_product_form %}is-hidden{% endif %}">
+	<div class="catalog-grid">
+			<section class="catalog-card">
+				<div class="catalog-head">
+					<div>
+						<h3>Nueva area</h3>
+					</div>
+					<button type="button" class="toggle-btn" data-target="area-form">+</button>
+				</div>
+				<form id="area-form" method="POST" class="toggle-form is-hidden">
+					<input type="hidden" name="action" value="create_area">
+					<input type="text" name="nombre_area" placeholder="Ej: cocina">
+					<button type="submit">Agregar</button>
+				</form>
+			</section>
+
+		<section class="catalog-card">
+			<div class="catalog-head">
+				<div>
+					<h3>Nueva categoria</h3>
+				</div>
+				<button type="button" class="toggle-btn" data-target="category-form">+</button>
+			</div>
+			<form id="category-form" method="POST" class="toggle-form is-hidden">
+				<input type="hidden" name="action" value="create_category">
+				<input type="text" name="nombre_categoria" placeholder="Ej: Congelados">
+				<button type="submit">Agregar</button>
+			</form>
+		</section>
+
+		<section class="catalog-card">
+			<div class="catalog-head">
+				<div>
+					<h3>Nueva unidad</h3>
+				</div>
+				<button type="button" class="toggle-btn" data-target="unit-form">+</button>
+			</div>
+			<form id="unit-form" method="POST" class="toggle-form is-hidden">
+				<input type="hidden" name="action" value="create_unit">
+				<input type="text" name="nombre_unidad" placeholder="Ej: litro">
+				<button type="submit">Agregar</button>
+			</form>
+		</section>
+	</div>
+
+		<div class="catalog-grid single">
+			<section class="catalog-card wide">
+				<div class="catalog-head">
+					<div>
+						<h3>Nueva subarea</h3>
+					</div>
+					<button type="button" class="toggle-btn" data-target="subarea-form">+</button>
+				</div>
+				<form id="subarea-form" method="POST" class="toggle-form is-hidden product-form-grid">
+					<input type="hidden" name="action" value="create_subarea">
+					<select name="area_padre" required>
+						<option value="">Area padre</option>
+						{% for a in areas %}
+						<option value="{{ a.nombre_area }}">{{ a.nombre_area|title }}</option>
+						{% endfor %}
+					</select>
+					<input type="text" name="nombre_subarea" placeholder="Ej: cocina_fria">
+					<button type="submit" class="create-product-btn">Crear subarea</button>
+				</form>
+			</section>
+		</div>
+
+	<div class="catalog-grid single">
+		<section class="catalog-card wide">
+			<div class="catalog-head">
+				<div>
+					<h3>Nuevo producto</h3>
+				</div>
+				<button type="button" class="toggle-btn" data-target="product-form">+</button>
+			</div>
+			<form id="product-form" method="POST" class="toggle-form product-form-grid {% if not show_product_form %}is-hidden{% endif %}" novalidate>
+				<input type="hidden" name="action" value="create_product">
+				<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+				<div id="product-form-errors" class="alert error product-form-feedback is-hidden" role="alert" aria-live="assertive"></div>
+				<div id="product-form-success" class="alert ok product-form-feedback is-hidden" role="status" aria-live="polite"></div>
+				<label class="product-form-field" for="new-product-id">ID del producto
+					<input id="new-product-id" type="text" name="id_producto" maxlength="50" pattern="[A-Za-z0-9]{1,50}" autocomplete="off" required>
+				</label>
+				<label class="product-form-field" for="new-product-name">Nombre del producto
+					<input id="new-product-name" type="text" name="nombre_producto" maxlength="100" required>
+				</label>
+				<label class="product-form-field" for="new-product-area">Area
+					<input id="new-product-area" type="text" name="area" maxlength="20" placeholder="Ej: cocina" autocomplete="off">
+				</label>
+				<label class="product-form-field" for="new-product-subarea">Subarea
+					<input id="new-product-subarea" type="text" name="subarea" maxlength="50" placeholder="Ej: cocina_fria">
+				</label>
+				<label class="product-form-field" for="new-product-unit">Unidad
+					<input id="new-product-unit" type="text" name="unidad" maxlength="50" placeholder="Ej: kg">
+				</label>
+				<label class="product-form-field" for="new-product-cost">Costo unitario
+					<input id="new-product-cost" type="number" name="costo_unitario" min="0" step="0.01" required>
+				</label>
+				<div class="product-auto-id-box">
+					<label for="new-product-area-id">ID area automatico</label>
+					<output id="new-product-area-id" class="product-auto-id-value">Se completara desde el area</output>
+				</div>
+				<label class="product-form-field" for="new-product-state">Estado
+					<select id="new-product-state" name="estado" required>
+						<option value="">Selecciona un estado</option>
+						<option value="Activo">Activo</option>
+						<option value="Inactivo">Inactivo</option>
+					</select>
+				</label>
+				<label class="product-form-field" for="new-product-stock">Stock inicial (opcional)
+					<input id="new-product-stock" type="number" name="stock_actual" min="0" step="0.01" value="0">
+				</label>
+				<label class="product-form-field" for="new-product-minimum">Punto minimo (opcional)
+					<input id="new-product-minimum" type="number" name="punto_minimo" min="0" step="0.01" value="0">
+				</label>
+				<div class="product-form-actions">
+					<button type="submit" class="create-product-btn">Guardar</button>
+					<button type="reset" class="btn-outline">Limpiar</button>
+				</div>
+			</form>
+			<div id="created-product-preview" class="catalog-card product-preview {% if not created_product %}is-hidden{% endif %}" role="status" aria-live="polite">
+				<h3>Producto registrado exitosamente</h3>
+				<dl id="created-product-fields" class="product-preview-fields">
+					{% if created_product %}
+					<div><dt>ID del producto</dt><dd>{{ created_product.id_producto }}</dd></div>
+					<div><dt>Nombre</dt><dd>{{ created_product.nombre_producto }}</dd></div>
+					<div><dt>ID area</dt><dd>{{ created_product.id_area or '-' }}</dd></div>
+					<div><dt>Area</dt><dd>{{ created_product.area or '-' }}</dd></div>
+					<div><dt>Subarea</dt><dd>{{ created_product.subarea or '-' }}</dd></div>
+					<div><dt>Unidad</dt><dd>{{ created_product.unidad or '-' }}</dd></div>
+					<div><dt>Costo unitario</dt><dd>S/ {{ '%.2f'|format(created_product.costo_unitario or 0) }}</dd></div>
+					<div><dt>Estado</dt><dd>{{ created_product.estado or '-' }}</dd></div>
+					{% endif %}
+				</dl>
+			</div>
+		</section>
+	</div>
+
+	<div class="catalog-grid">
+		<section class="catalog-card list-card">
+			<div class="catalog-head">
+				<div>
+					<h3>Categorias registradas</h3>
+				</div>
+				<span class="badge">Solo sin dependencias</span>
+			</div>
+			<div class="catalog-list">
+				{% for c in categorias %}
+				<div class="catalog-item">
+					<span>{{ c.nombre_categoria }}</span>
+					<div class="item-actions">
+						{% if category_counts[c.nombre_categoria] == 0 %}
+						<form method="POST">
+							<input type="hidden" name="action" value="delete_category">
+							<input type="hidden" name="nombre_categoria" value="{{ c.nombre_categoria }}">
+							<button type="submit" class="btn-danger">Eliminar</button>
+						</form>
+						{% else %}
+						<span class="muted">En uso</span>
+						{% endif %}
+					</div>
+				</div>
+				{% else %}
+				<p class="muted">No hay categorias registradas.</p>
+				{% endfor %}
+			</div>
+		</section>
+
+		<section class="catalog-card list-card">
+			<div class="catalog-head">
+				<div>
+					<h3>Unidades registradas</h3>
+				</div>
+				<span class="badge">Sin dependencias</span>
+			</div>
+			<div class="catalog-list">
+				{% for u in unidades %}
+				<div class="catalog-item">
+					<span>{{ u.nombre_unidad }}</span>
+					<div class="item-actions">
+						{% if unit_counts[u.nombre_unidad] == 0 %}
+						<form method="POST">
+							<input type="hidden" name="action" value="delete_unit">
+							<input type="hidden" name="nombre_unidad" value="{{ u.nombre_unidad }}">
+							<button type="submit" class="btn-danger">Eliminar</button>
+						</form>
+						{% else %}
+						<span class="muted">En uso</span>
+						{% endif %}
+					</div>
+				</div>
+				{% else %}
+				<p class="muted">No hay unidades registradas.</p>
+				{% endfor %}
+			</div>
+		</section>
+	</div>
+
+	<form method="POST" action="{{ url_for('inventario_import') }}" enctype="multipart/form-data" class="import-form">
+		<input type="file" name="excel_file" accept=".xlsx" required>
+		<button type="submit">Importar Excel</button>
+	</form>
+
+	<p class="muted">Para editar un producto existente, vuelve a guardar usando su mismo ID de producto.</p>
+</div>
+{% endif %}
+<script>
+window.INVENTORY_CATALOG = {
+  categories: {{ categorias|map(attribute='nombre_categoria')|list|tojson }},
+  units: {{ unidades|map(attribute='nombre_unidad')|list|tojson }},
+  areas: {{ areas|map(attribute='nombre_area')|list|tojson }}
+};
+window.INVENTORY_PRODUCT_IDS = {{ productos|map(attribute='id_producto')|list|tojson }};
+</script>
+{% endblock %}

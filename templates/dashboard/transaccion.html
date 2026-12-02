@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Transacción{% endblock %}
+{% block content %}
+<div class="module-heading">
+	<div>
+		<p class="eyebrow">Control financiero</p>
+		<h1>Transacción</h1>
+		<p class="muted">Registra y consulta los ingresos y gastos de tu sede.</p>
+	</div>
+	<span class="status-pill">{{ selected_date.strftime('%d/%m/%Y') }}</span>
+</div>
+
+<div class="kpi-grid">
+	<div class="kpi-card"><span>Ingresos del día</span><strong>S/ {{ '%.2f'|format(income_today) }}</strong></div>
+	<div class="kpi-card"><span>Gastos del día</span><strong>S/ {{ '%.2f'|format(expenses_today) }}</strong></div>
+	<div class="kpi-card"><span>Balance del día</span><strong class="{% if balance_today < 0 %}kpi-neg{% elif balance_today > 0 %}kpi-pos{% endif %}">S/ {{ '%.2f'|format(balance_today) }}</strong></div>
+</div>
+
+<section class="card mt-3">
+	<h2>Registrar transacción</h2>
+	<form method="post" class="grid-2 transaction-form">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<div>
+			<label for="transaccion-tipo">Tipo</label>
+			<select id="transaccion-tipo" name="tipo" required>
+				<option value="ingreso">Ingreso</option>
+				<option value="gasto">Gasto</option>
+			</select>
+		</div>
+		<div>
+			<label for="transaccion-fecha">Fecha</label>
+			<input id="transaccion-fecha" type="date" name="fecha" value="{{ selected_date.isoformat() }}" required>
+		</div>
+		<div>
+			<label for="transaccion-concepto">Concepto</label>
+			<input id="transaccion-concepto" type="text" name="concepto" maxlength="120" placeholder="Ej. Compra de insumos" required>
+		</div>
+		<div>
+			<label for="transaccion-monto">Monto (S/)</label>
+			<input id="transaccion-monto" type="number" name="monto" min="0.01" step="0.01" required>
+		</div>
+		<div class="transaction-form-wide">
+			<label for="transaccion-descripcion">Descripción (opcional)</label>
+			<textarea id="transaccion-descripcion" name="descripcion" rows="3" maxlength="2000" placeholder="Agrega un detalle o referencia"></textarea>
+		</div>
+		<div class="transaction-form-wide"><button type="submit">Guardar transacción</button></div>
+	</form>
+</section>
+
+<section class="card mt-3">
+	<div class="module-heading">
+		<div><h2>Historial reciente</h2><p class="muted">Últimas 100 transacciones {% if is_global_admin %}de todas las sedes{% else %}de tu sede{% endif %}.</p></div>
+	</div>
+	<div class="inventory-table-wrap">
+		<table class="inventory-table">
+				<thead><tr><th>Fecha</th>{% if is_global_admin %}<th>Sede</th>{% endif %}<th>Tipo</th><th>Concepto</th><th>Descripción</th><th>Responsable</th><th>Monto</th></tr></thead>
+			<tbody>
+				{% for item in transactions %}
+				<tr>
+					<td>{{ item.fecha.strftime('%d/%m/%Y') }}</td>
+						{% if is_global_admin %}<td>{{ item.sede.nombre_sede if item.sede else '—' }}</td>{% endif %}
+					<td><span class="status-pill {% if item.tipo == 'ingreso' %}ok{% else %}error{% endif %}">{{ item.tipo|capitalize }}</span></td>
+					<td>{{ item.concepto }}</td>
+					<td>{{ item.descripcion or '—' }}</td>
+					<td>{{ item.usuario.username if item.usuario else '—' }}</td>
+					<td>S/ {{ '%.2f'|format(item.monto) }}</td>
+				</tr>
+				{% else %}
+				<tr><td colspan="{{ 7 if is_global_admin else 6 }}">Todavía no hay transacciones registradas.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+</section>
+{% endblock %}
