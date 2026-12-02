@@ -60,6 +60,7 @@ class TestProductEntry(unittest.TestCase):
         response = self.client.get('/inventario')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'name="id_producto"', response.data)
+        self.assertIn(b'action="/inventario"', response.data)
         self.assertIn(b'pattern="[A-Za-z0-9]{1,50}"', response.data)
         self.assertIn(b'name="costo_unitario"', response.data)
         self.assertIn(b'window.INVENTORY_PRODUCT_IDS = ["P1"]', response.data)

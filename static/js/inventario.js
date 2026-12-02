@@ -257,7 +257,7 @@ if (newProductForm) {
 		try {
 			let response;
 			try {
-				response = await fetch(newProductForm.action || window.location.href, {
+				response = await fetch(newProductForm.getAttribute('action') || window.location.href, {
 					method: 'POST',
 					headers: {
 						'X-CSRFToken': window.CSRF_TOKEN || '',

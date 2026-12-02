@@ -234,7 +234,7 @@
 				</div>
 				<button type="button" class="toggle-btn" data-target="product-form">+</button>
 			</div>
-			<form id="product-form" method="POST" class="toggle-form product-form-grid {% if not show_product_form %}is-hidden{% endif %}" novalidate>
+			<form id="product-form" method="POST" action="{{ url_for('inventario') }}" class="toggle-form product-form-grid {% if not show_product_form %}is-hidden{% endif %}" novalidate>
 				<input type="hidden" name="action" value="create_product">
 				<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 				<div id="product-form-errors" class="alert error product-form-feedback is-hidden" role="alert" aria-live="assertive"></div>
