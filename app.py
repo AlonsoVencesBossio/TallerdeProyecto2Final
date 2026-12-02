@@ -21,7 +21,7 @@ from database_config import database_uri
 from sqlalchemy.orm import joinedload
 from sqlalchemy import or_
 from sqlalchemy import inspect, text
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
@@ -2431,14 +2431,6 @@ def create_app():
 						)
 					app.logger.exception('No se pudo registrar el producto %s', id_producto)
 					return product_error('No se pudo guardar el producto. Inténtalo nuevamente.', {}, 500)
-				except SQLAlchemyError:
-					db.session.rollback()
-					app.logger.exception('Error de base de datos al registrar el producto %s', id_producto)
-					return product_error(
-						'No se pudo guardar el producto en la base de datos. Inténtalo nuevamente.',
-						{},
-						500,
-					)
 
 				product_data = {
 					'id_producto': producto.id_producto,
